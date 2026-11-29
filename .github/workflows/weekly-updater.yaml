@@ -27,21 +27,24 @@ jobs:
           go mod tidy
       - name: Run tests
         run: go test ./...
-      - name: Check if there are any changes
+      - name: Check for changes
+        id: changes
         run: |
-          git diff --exit-code
-          if [ $? -eq 0 ]
-          then
+          if git diff --quiet; then
             echo "No changes detected"
-            exit 1
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Commit changes
+        if: steps.changes.outputs.changed == 'true'
         run: |
           git config --local user.email "github@raczylo.com"
           git config --local user.name "Lukasz Raczylo [GitHub:quake-kube]"
           git add .
           git commit -m "Update dependencies"
       - name: Push changes
+        if: steps.changes.outputs.changed == 'true'
         uses: ad-m/github-push-action@master
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
